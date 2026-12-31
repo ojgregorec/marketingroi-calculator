@@ -38,6 +38,26 @@ button {
   cursor: pointer; white-space: nowrap;
 }
 button:hover { background: var(--panel); }
+.actions { display: flex; gap: 10px; }
+.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+.primary:hover { background: #cfd8dd; }
+
+/* Metric names double as tooltip triggers */
+.tip {
+  all: unset; box-sizing: border-box; cursor: help; -webkit-tap-highlight-color: transparent;
+  text-decoration: underline dotted var(--field-line) 1.5px; text-underline-offset: 4px;
+}
+.tip:hover { background: none; text-decoration-color: var(--ink); }
+.tip:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+.val[data-tip], .num[data-tip] { cursor: help; }
+#tip {
+  position: fixed; z-index: 5; left: 0; top: 0; width: max-content; max-width: min(320px, calc(100vw - 24px));
+  background: #eef2f4; color: #161c20; border-radius: 10px; padding: 12px 14px;
+  font-size: .875rem; line-height: 1.45; box-shadow: 0 8px 28px rgba(0, 0, 0, .5);
+}
+#tip[hidden] { display: none; }
+#tip strong { display: block; margin-bottom: 2px; }
+#tip span { display: block; margin-top: 6px; color: #47545d; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 32px; align-items: start; }
@@ -111,7 +131,38 @@ legend { padding: 0; margin-bottom: 12px; font-size: 1.05rem; font-weight: 650; 
 .metric .gauge { margin-top: auto; }
 .gauge p { color: var(--ink-2); font-size: .8rem; margin-bottom: 9px; }
 
-details { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 8px; }
+/* Scenario comparison */
+.scenarios { background: var(--panel); border-radius: 14px; padding: 24px; margin-top: 32px; scroll-margin-top: 16px; }
+.sc-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.sc-head .note { margin-top: 4px; max-width: 70ch; }
+.verdict { margin: 16px 0 8px; max-width: 75ch; }
+.scenarios table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.scenarios th, .scenarios td { padding: 7px 8px; text-align: right; font-weight: 400; vertical-align: middle; }
+.scenarios thead th { padding-top: 12px; padding-bottom: 12px; background: var(--panel); }
+.scenarios th:first-child { text-align: left; padding-left: 0; width: 31%; font-size: .95rem; }
+.scenarios tr > :last-child { padding-right: 0; }
+.scenarios .group th { font-weight: 650; padding-top: 20px; border-bottom: 1px solid var(--line); }
+.scenarios tbody.out tr:not(.group) > * { border-bottom: 1px solid var(--line); padding-top: 10px; padding-bottom: 10px; }
+.scenarios tbody.out tr:last-child > * { border-bottom: 0; }
+.cell {
+  width: 100%; min-width: 0; min-height: 44px; font: inherit; color: var(--ink); text-align: right;
+  background: var(--field); border: 1px solid var(--field-line); border-radius: 8px; padding: 6px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.cell:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.cell.follows { color: var(--ink-2); border-color: var(--line); }
+.cell.name { font-weight: 650; }
+.cell[aria-invalid="true"] { border-color: var(--fix); }
+.res { color: var(--s); font-size: 1.15rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.res i { font-style: normal; font-size: .8em; margin-right: .3em; }
+.best { display: inline-block; margin-right: 10px; color: var(--ink); font-size: .8rem; font-weight: 600; }
+.sc-err { color: var(--fix); font-size: .875rem; }
+.sc-err:empty { display: none; }
+#more { margin-top: 4px; }
+
+#report { display: none; }
+
+details { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 32px; }
 summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 20px; margin-top: 12px; font-size: .9rem; }
 details dt { font-weight: 600; }
@@ -124,28 +175,88 @@ details .note { margin-top: 14px; max-width: 75ch; }
 @media (min-width: 901px) and (min-height: 960px) { form { position: sticky; top: 24px; } }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .wrap { padding: 20px 16px 96px; }
+  .wrap { padding: 20px 16px 104px; }
+  .results, form { scroll-margin-top: 16px; }
   .dock {
-    display: flex; align-items: center; gap: 12px; position: fixed; inset: auto 0 0 0; z-index: 2;
-    background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-    color: inherit; text-decoration: none;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    position: fixed; inset: auto 0 0 0; z-index: 3; background: #222b32; border-top: 1px solid var(--field-line);
+    padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
   }
-  .dock strong { font-size: 1.5rem; line-height: 1.2; color: var(--s); font-variant-numeric: tabular-nums; }
-  .dock .status { margin-left: auto; }
+  .dock p { color: var(--s); font-weight: 600; font-size: .85rem; line-height: 1.2; display: flex; align-items: center; gap: 8px; }
+  .dock strong { font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dock .status { font-size: .8rem; }
+  .dock nav { display: flex; }
+  .dock a { color: var(--ink); text-decoration: none; font-size: .9rem; min-height: 44px; padding: 0 10px; display: flex; align-items: center; border-radius: 8px; }
+  .dock a:last-child { margin-right: -10px; }
 }
 @media (max-width: 620px) {
+  header { flex-direction: column; align-items: stretch; }
+  .actions button { flex: 1; }
+  .metrics { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+  /* Scenarios stay side by side: each label moves above its three values */
+  .scenarios { padding: 18px 16px; margin-inline: -16px; border-radius: 0; }
+  .sc-head { flex-direction: column; }
+  .scenarios table, .scenarios thead, .scenarios tbody { display: block; }
+  .scenarios tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; padding: 8px 0; }
+  .scenarios tr[hidden] { display: none; }
+  .scenarios th, .scenarios td, .scenarios thead th { padding: 0; width: auto; }
+  .scenarios tr > th:first-child { grid-column: 1 / -1; width: auto; font-size: .875rem; color: var(--ink-2); }
+  .scenarios thead { position: sticky; top: 0; z-index: 1; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .scenarios thead tr > th:first-child { display: none; }
+  .scenarios .group { padding: 18px 0 6px; }
+  .scenarios .group th:first-child { color: var(--ink); font-size: 1rem; padding: 0 0 6px; }
+  .scenarios tbody.out tr:not(.group) > * { border: 0; padding: 0; }
+  .scenarios tbody.out tr:not(.group) { border-bottom: 1px solid var(--line); }
+  .scenarios tbody.out tr:last-child { border-bottom: 0; }
+  .cell { padding: 6px; }
+  .res { font-size: 1rem; }
+  .best { display: block; margin: 0; font-size: .75rem; line-height: 1.2; }
+  #more { width: 100%; }
   .score { grid-template-columns: minmax(0, 1fr); padding: 20px; }
   details dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   details dd { margin-bottom: 10px; }
 }
+@media (max-width: 359px) { .dock .status { display: none; } .dock a { padding: 0 7px; } .dock a:last-child { margin-right: -7px; } .scenarios tr { column-gap: 5px; } .actions button { padding: 8px; } .cell { padding: 4px; letter-spacing: -.02em; } }
 @media (prefers-reduced-motion: reduce) { .track em { transition: none; } }
+
+/* The PDF report: a separate light layout that only appears in print */
+@page { margin: 14mm; }
+@media print {
+  :root { color-scheme: light; }
+  body { background: #fff; color: #161c20; font-size: 10pt; line-height: 1.4; }
+  .wrap, .dock, #tip, #live { display: none !important; }
+  #report { display: block; --good: #13703a; --watch: #8a5a00; --fix: #b3261e; --none: #55616a; }
+  #report h2 { font-size: 13pt; margin: 18pt 0 5pt; break-after: avoid; }
+  .r-title { font-size: 20pt; font-weight: 700; line-height: 1.2; }
+  .r-soft { color: #47545d; }
+  .r-score { display: flex; align-items: center; gap: 18pt; margin-top: 14pt; padding: 12pt 0; border: solid #161c20; border-width: 1.5pt 0 .5pt; }
+  .r-score b { font-size: 40pt; line-height: 1; color: var(--s); }
+  .r-score strong { color: var(--s); }
+  #report table { width: 100%; border-collapse: collapse; }
+  #report th, #report td { text-align: left; vertical-align: top; padding: 5pt 10pt 5pt 0; border-bottom: .5pt solid #c3ccd2; font-weight: 400; }
+  #report tr { break-inside: avoid; }
+  #report thead th { font-weight: 650; border-bottom-color: #161c20; }
+  #report .v { font-weight: 650; color: var(--s, #161c20); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #report .r-sc th:not(:first-child), #report .r-sc td { text-align: right; padding: 4pt 0 4pt 10pt; font-variant-numeric: tabular-nums; }
+  #report .r-sc { table-layout: fixed; }
+  #report .r-sc thead th { overflow-wrap: anywhere; }
+  .r-in { columns: 2; column-gap: 24pt; }
+  .r-in div { display: flex; justify-content: space-between; gap: 10pt; padding: 3pt 0; border-bottom: .5pt solid #c3ccd2; break-inside: avoid; }
+  .r-in dd { font-weight: 650; font-variant-numeric: tabular-nums; }
+  .r-foot { margin-top: 14pt; font-size: 8.5pt; color: #47545d; break-inside: avoid; }
+  .r-page { break-inside: avoid; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>Marketing ROI and campaign planner</h1>
-    <button type="button" id="reset">Reset to example</button>
+    <div class="actions">
+      <button type="button" id="reset">Reset to example</button>
+      <button type="button" id="export" class="primary">Export PDF report</button>
+    </div>
   </header>
 
   <div class="layout">
@@ -160,8 +271,8 @@ details .note { margin-top: 14px; max-width: 75ch; }
     <main class="results" id="results">
       <section class="score" id="score" data-s="none" aria-labelledby="score-h">
         <div>
-          <h2 id="score-h">Campaign Health Score</h2>
-          <div class="top"><span class="num" id="score-n">–</span><span class="of">out of 100</span><span class="status" id="score-s"></span></div>
+          <h2 id="score-h"><button type="button" class="tip" data-tip="score">Campaign Health Score</button></h2>
+          <div class="top"><span class="num" id="score-n" data-tip="score">–</span><span class="of">out of 100</span><span class="status" id="score-s"></span></div>
           <div class="track" id="score-t" aria-hidden="true"><b></b><b></b><b></b><em></em></div>
           <div class="ticks" aria-hidden="true"><span>50</span><span>75</span></div>
         </div>
@@ -170,27 +281,50 @@ details .note { margin-top: 14px; max-width: 75ch; }
       </section>
 
       <section class="metrics" id="metrics" aria-label="Results"></section>
-
-      <details>
-        <summary>How the numbers are worked out</summary>
-        <dl>
-          <dt>Clicks</dt><dd>Ad spend ÷ cost per click</dd>
-          <dt>Orders</dt><dd>Clicks × conversion rate. Each ad order counts as one new customer.</dd>
-          <dt>Ad revenue</dt><dd>Orders × average order value</dd>
-          <dt>ROAS</dt><dd>Ad revenue ÷ ad spend</dd>
-          <dt>Break-even ad spend</dt><dd>Ad revenue × gross margin</dd>
-          <dt>Acquisition cost (CAC)</dt><dd>Cost per click ÷ conversion rate</dd>
-          <dt>LTV:CAC</dt><dd>Customer lifetime value ÷ acquisition cost</dd>
-          <dt>Payback period</dt><dd>Acquisition cost ÷ (lifetime value × gross margin ÷ months a customer stays)</dd>
-          <dt>Email revenue</dt><dd>List size × open rate × clicks per open × conversion rate × order value × emails per month</dd>
-          <dt>Health score</dt><dd>LTV:CAC 25, ROAS against break-even 25, payback 20, acquisition cost against target 20, email open rate 10. Reaching amber earns half of a part’s points and reaching green earns three quarters.</dd>
-        </dl>
-        <p class="note">The amber and green cut-offs are rules of thumb for online retail, not guarantees. Projections assume cost per click and conversion rate stay the same at any spend. In practice, clicks usually get more expensive as you spend more.</p>
-      </details>
     </main>
   </div>
+
+  <section class="scenarios" id="scenarios" aria-labelledby="sc-h">
+    <div class="sc-head">
+      <div>
+        <h2 id="sc-h">Scenario Comparison</h2>
+        <p class="note">Change any value to test a different plan. Grey values are set from your numbers above and move with them. Clear a value you changed to link it again.</p>
+      </div>
+      <button type="button" id="sc-reset">Reset scenarios</button>
+    </div>
+    <p class="verdict" id="verdict"></p>
+    <p class="sc-err" id="sc-err" role="status"></p>
+    <table role="table" aria-labelledby="sc-h">
+      <thead role="rowgroup"><tr role="row" id="sc-names"><th role="columnheader"><span class="sr">Measure</span></th></tr></thead>
+      <tbody role="rowgroup" id="sc-in"></tbody>
+      <tbody role="rowgroup" class="out" id="sc-out"></tbody>
+    </table>
+  </section>
+
+  <details>
+    <summary>How the numbers are worked out</summary>
+    <dl>
+      <dt>Clicks</dt><dd>Ad spend ÷ cost per click</dd>
+      <dt>Orders</dt><dd>Clicks × conversion rate. Each ad order counts as one new customer.</dd>
+      <dt>Ad revenue</dt><dd>Orders × average order value</dd>
+      <dt>ROAS</dt><dd>Ad revenue ÷ ad spend</dd>
+      <dt>Profit after ads</dt><dd>Ad revenue × gross margin − ad spend</dd>
+      <dt>Break-even ad spend</dt><dd>Ad revenue × gross margin</dd>
+      <dt>Acquisition cost (CAC)</dt><dd>Cost per click ÷ conversion rate</dd>
+      <dt>LTV:CAC</dt><dd>Customer lifetime value ÷ acquisition cost</dd>
+      <dt>Payback period</dt><dd>Acquisition cost ÷ (lifetime value × gross margin ÷ months a customer stays)</dd>
+      <dt>Email revenue</dt><dd>List size × open rate × clicks per open × conversion rate × order value × emails per month</dd>
+      <dt>Health score</dt><dd>LTV:CAC 25, ROAS against break-even 25, payback 20, acquisition cost against target 20, email open rate 10. Reaching amber earns half of a part’s points and reaching green earns three quarters.</dd>
+    </dl>
+    <p class="note">The amber and green cut-offs are rules of thumb for online retail, not guarantees. Projections assume cost per click and conversion rate stay the same at any spend. In practice, clicks usually get more expensive as you spend more.</p>
+  </details>
 </div>
-<a class="dock" id="dock" href="#results" data-s="none"><span>Health score</span><strong id="dock-n">–</strong><span class="status" id="dock-s"></span></a>
+<div class="dock" id="dock" data-s="none">
+  <p><span class="sr">Health score</span><strong id="dock-n">–</strong><span class="status" id="dock-s"></span></p>
+  <nav aria-label="Jump to"><a href="#form">Inputs</a><a href="#results">Results</a><a href="#scenarios">Compare</a></nav>
+</div>
+<div id="tip" role="tooltip" hidden></div>
+<div id="report"></div>
 <div class="sr" role="status" id="live"></div>
 
 <script>
@@ -247,8 +381,9 @@ details .note { margin-top: 14px; max-width: 75ch; }
     });
   });
 
-  function read(f) {
-    var s = f.el.value.replace(/[\s,$%]/g, '');
+  function read(f) { return parse(f, f.el.value); }
+  function parse(f, text) {
+    var s = text.replace(/[\s,$%]/g, '');
     if (s === '') return { error: 'Enter a number.' };
     if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return { error: 'Use digits only, like 1,250.50.' };
     var n = parseFloat(s);
@@ -261,6 +396,7 @@ details .note { margin-top: 14px; max-width: 75ch; }
   // ---- Formatting ---------------------------------------------------------
   function money(n, cents) {
     if (!isFinite(n)) return '–';
+    if (n < 0) return '−' + money(-n, cents);
     if (n >= 1e7) return '$' + n.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 2 });
     var d = cents || (n > 0 && n < 10) ? 2 : 0;
     return '$' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -319,13 +455,83 @@ details .note { margin-top: 14px; max-width: 75ch; }
     return m;
   }
 
+  // ---- Tooltips: meaning, then how it is worked out and what is healthy -----
+  var TIPS = {
+    score: ['Campaign Health Score', 'One number for how well your ads and email are working together.', 'Combines five measures, weighted by importance. 75 or more is healthy, and below 50 needs fixing.'],
+    revenue: ['Projected monthly ad revenue', 'The sales your ads should bring in each month, before any costs.', 'Clicks × conversion rate × order value. Healthy when customers cost no more than your target.'],
+    profit: ['Profit after ads', 'What is left from first orders once products and ads are paid for. Repeat purchases are not included.', 'Ad revenue × gross margin − ad spend. Below zero, you lose money on first orders.'],
+    roas: ['Return on ad spend (ROAS)', 'The sales you get back for every $1 spent on ads.', 'Ad revenue ÷ ad spend. Healthy at 25% or more above your break-even point.'],
+    payback: ['Payback period', 'How long a new customer takes to earn back what you paid to win them.', 'Acquisition cost ÷ monthly profit per customer. Healthy at 6 months or less.'],
+    ltvcac: ['LTV:CAC ratio', 'What a customer spends with you over time, compared with what it costs to win them.', 'Lifetime value ÷ acquisition cost. Healthy at 3:1 or more.'],
+    cac: ['Acquisition cost against target', 'Whether you are paying more to win a customer than you planned to.', 'Cost per click ÷ conversion rate. Healthy at or below your target.'],
+    email: ['Monthly email revenue', 'The sales your email list should bring in each month.', 'Opens × clicks per open × conversion rate × order value. The color comes from your open rate, healthy at 30% or more.'],
+    open: ['Email open rate', 'The share of people on your list who open an email.', 'Healthy at 30% or more. Some mail apps open emails automatically, so real opens can be lower.'],
+    breakeven: ['Break-even ad spend', 'The most you could pay for these same orders before losing money on them.', 'Ad revenue × gross margin. Healthy when you spend at least 20% less than this.']
+  };
+  function tipButton(key, text) { return '<button type="button" class="tip" data-tip="' + key + '">' + text + '</button>'; }
+
+  var tip = $('tip'), tipFor = null, tipTimer, touch = false;
+  function placeTip() {
+    if (!tipFor) return;
+    var a = tipFor.getBoundingClientRect(), t = tip.getBoundingClientRect(), gap = 10;
+    var top = a.top - t.height - gap;
+    if (top < 8) top = a.bottom + gap;
+    tip.style.top = top + 'px';
+    tip.style.left = Math.max(12, Math.min(a.left, document.documentElement.clientWidth - t.width - 12)) + 'px';
+  }
+  function showTip(el) {
+    clearTimeout(tipTimer);
+    if (tipFor === el) return;
+    hideTip();
+    var t = TIPS[el.dataset.tip];
+    tip.innerHTML = '<strong>' + t[0] + '</strong>' + t[1] + '<span>' + t[2] + '</span>';
+    tip.hidden = false;
+    tipFor = el;
+    el.setAttribute('aria-describedby', 'tip');
+    placeTip();
+  }
+  function hideTip() {
+    clearTimeout(tipTimer);
+    if (tipFor) tipFor.removeAttribute('aria-describedby');
+    tipFor = null;
+    tip.hidden = true;
+  }
+  function trigger(e) { return e.target.closest ? e.target.closest('[data-tip]') : null; }
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType === 'touch') return;
+    var el = trigger(e);
+    if (el) showTip(el);
+    else if (tip.contains(e.target)) clearTimeout(tipTimer);
+    else if (tipFor) { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip, 150); }
+  });
+  document.documentElement.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') hideTip(); });
+  document.addEventListener('pointerdown', function (e) {
+    touch = e.pointerType === 'touch';
+    if (!trigger(e) && !tip.contains(e.target)) hideTip();
+  });
+  document.addEventListener('click', function (e) {
+    var el = trigger(e);
+    if (!el) return;
+    if (touch && tipFor === el) hideTip(); else showTip(el);
+  });
+  document.addEventListener('focusin', function (e) {
+    var el = trigger(e);
+    if (el && el.matches(':focus-visible')) showTip(el);
+  });
+  document.addEventListener('focusout', function (e) { if (trigger(e) && !touch) hideTip(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+  window.addEventListener('scroll', placeTip, { passive: true });
+  window.addEventListener('resize', placeTip);
+
   var PARTS = [
-    { k: 'ltv', w: 25, name: 'LTV:CAC ratio' },
-    { k: 'roas', w: 25, name: 'ROAS against break-even' },
-    { k: 'payback', w: 20, name: 'Payback period' },
-    { k: 'cac', w: 20, name: 'Acquisition cost against target' },
-    { k: 'email', w: 10, name: 'Email open rate' }
+    { k: 'ltv', w: 25, tip: 'ltvcac', name: 'LTV:CAC ratio' },
+    { k: 'roas', w: 25, tip: 'roas', name: 'ROAS against break-even' },
+    { k: 'payback', w: 20, tip: 'payback', name: 'Payback period' },
+    { k: 'cac', w: 20, tip: 'cac', name: 'Acquisition cost against target' },
+    { k: 'email', w: 10, tip: 'open', name: 'Email open rate' }
   ];
+
+  function emailBand(m) { return m.s.email !== null && m.emailRev === 0 ? 'fix' : band(m.s.email); }
 
   // Each metric: need = inputs it uses; view returns value, workings, score, cut-offs
   var METRICS = [
@@ -363,7 +569,7 @@ details .note { margin-top: 14px; max-width: 75ch; }
       view: function (m, v) { return {
         val: money(m.emailRev),
         how: count(m.emailOrders) + ' orders from ' + count(m.emailClicks) + ' email clicks across ' + dec(v.sends, 1) + (v.sends === 1 ? ' send.' : ' sends.'),
-        s: m.s.email, b: m.s.email !== null && m.emailRev === 0 ? 'fix' : null, ticks: ['20%', '30%'] }; } },
+        s: m.s.email, b: emailBand(m), ticks: ['20%', '30%'] }; } },
     { id: 'breakeven', name: 'Break-even ad spend', need: ['spend', 'aov', 'cr', 'cpc', 'margin'],
       gauge: 'Your spend against break-even',
       view: function (m, v) {
@@ -378,8 +584,8 @@ details .note { margin-top: 14px; max-width: 75ch; }
     var a = document.createElement('article');
     a.className = 'metric';
     a.id = 'm-' + x.id;
-    a.innerHTML = '<div class="head"><h3>' + x.name + '</h3><span class="status"></span></div>' +
-      '<div class="val"></div><p class="how"></p><div class="gauge"><p>' + x.gauge + '</p>' +
+    a.innerHTML = '<div class="head"><h3>' + tipButton(x.id, x.name) + '</h3><span class="status"></span></div>' +
+      '<div class="val" data-tip="' + x.id + '"></div><p class="how"></p><div class="gauge"><p>' + x.gauge + '</p>' +
       '<div class="track" aria-hidden="true"><b></b><b></b><b></b><em></em></div>' +
       '<div class="ticks" aria-hidden="true"><span></span><span></span></div></div>';
     $('metrics').appendChild(a);
@@ -428,6 +634,229 @@ details .note { margin-top: 14px; max-width: 75ch; }
     return 'Start with email. An open rate of 30% or more turns it green.';
   }
 
+
+  // ---- Scenario comparison ------------------------------------------------
+  // set holds typed text. Without it a cell follows the calculator, times
+  // the scenario's starting factor for that input.
+  var SCENARIOS = [
+    { start: 'Current', times: {} },
+    { start: 'Cautious', times: { spend: 0.5, cpc: 0.9 } },
+    { start: 'Growth', times: { spend: 2, cpc: 1.2 } }
+  ];
+  var MAIN_ROWS = ['spend', 'cpc', 'cr', 'aov'];
+  var ROWS = MAIN_ROWS.map(function (id) { return FIELDS.filter(function (f) { return f.id === id; })[0]; })
+    .concat(FIELDS.filter(function (f) { return MAIN_ROWS.indexOf(f.id) < 0; }));
+  function unit(f) { return f.pre || (f.suf === 'mo' ? 'months' : f.suf); }
+  function brief(n) {
+    return Math.abs(n) >= 1e6 && isFinite(n)
+      ? (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 2 }) : money(n);
+  }
+  function part(k) { return function (m) { return band(m.s[k]); }; }
+  function spending(m, v) { return v.spend > 0 ? band(m.s.roas) : 'none'; }
+  // best: 1 = higher wins, -1 = lower wins, 0 = no winner
+  var OUT = [
+    { tip: 'score', name: 'Campaign Health Score', best: 1, n: function (m) { return m.score; }, f: String, b: function (m) { return band(m.score); } },
+    { tip: 'profit', name: 'Profit after ads', best: 1, n: function (m, v) { return m.beSpend - v.spend; }, f: brief, b: spending },
+    { tip: 'revenue', name: 'Monthly ad revenue', best: 1, n: function (m) { return m.revenue; }, f: brief, b: function (m, v) { return v.spend > 0 ? band(m.s.cac) : 'none'; } },
+    { tip: 'roas', name: 'ROAS', best: 1, n: function (m) { return m.roas; }, f: function (n) { return dec(n, 2) + 'x'; }, b: part('roas') },
+    { tip: 'payback', name: 'Payback period', best: -1, n: function (m) { return m.payback; }, f: function (n) { return isFinite(n) ? dec(n, 1) + ' mo' : 'Never'; }, b: part('payback') },
+    { tip: 'ltvcac', name: 'LTV:CAC ratio', best: 1, n: function (m) { return m.ltvcac; }, f: function (n) { return dec(n, 1) + ':1'; }, b: part('ltv') },
+    { tip: 'email', name: 'Monthly email revenue', best: 1, n: function (m) { return m.emailRev; }, f: brief, b: emailBand },
+    { tip: 'breakeven', name: 'Break-even ad spend', best: 0, n: function (m) { return m.beSpend; }, f: brief, b: spending }
+  ];
+
+  function rowHead(html) {
+    var th = document.createElement('th');
+    th.scope = 'row';
+    th.setAttribute('role', 'rowheader');
+    th.innerHTML = html;
+    return th;
+  }
+  function addRow(body, head) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('role', 'row');
+    tr.appendChild(head);
+    $(body).appendChild(tr);
+    return tr;
+  }
+  function addGroup(body, text) {
+    var th = rowHead(text);
+    th.colSpan = 4;
+    addRow(body, th).className = 'group';
+  }
+  function addCell(tr, tag) {
+    var c = document.createElement(tag || 'td');
+    c.setAttribute('role', tag ? 'columnheader' : 'cell');
+    tr.appendChild(c);
+    return c;
+  }
+
+  SCENARIOS.forEach(function (sc, i) {
+    sc.set = {};
+    sc.cells = {};
+    var el = document.createElement('input');
+    el.className = 'cell name';
+    el.maxLength = 24;
+    el.autocomplete = 'off';
+    el.setAttribute('aria-label', 'Name of scenario ' + (i + 1));
+    el.value = sc.start;
+    el.addEventListener('input', update);
+    el.addEventListener('blur', function () { if (!el.value.trim()) { el.value = sc.start; update(); } });
+    addCell($('sc-names'), 'th').appendChild(el);
+    sc.nameEl = el;
+  });
+  function nameOf(sc) { return sc.nameEl.value.trim() || sc.start; }
+
+  addGroup('sc-in', 'What you change');
+  ROWS.forEach(function (f) {
+    var u = unit(f);
+    f.tr = addRow('sc-in', rowHead(f.label + (u ? ' (' + u + ')' : '')));
+    SCENARIOS.forEach(function (sc) {
+      var el = document.createElement('input');
+      el.className = 'cell';
+      el.type = 'text';
+      el.inputMode = 'decimal';
+      el.autocomplete = 'off';
+      el.addEventListener('input', function () {
+        if (el.value.trim() === '') delete sc.set[f.id]; else sc.set[f.id] = el.value;
+        sc.typing = el;
+        update();
+      });
+      el.addEventListener('blur', function () {
+        sc.typing = null;
+        if (f.id in sc.set) {
+          var r = parse(f, sc.set[f.id]);
+          if (!r.error) sc.set[f.id] = plain(r.value);
+        }
+        update();
+      });
+      addCell(f.tr).appendChild(el);
+      sc.cells[f.id] = el;
+    });
+  });
+  var moreRow = addRow('sc-in', rowHead('<button type="button" id="more" aria-expanded="false">Show all inputs</button>'));
+  moreRow.firstChild.colSpan = 4;
+  addGroup('sc-out', 'What you get');
+  OUT.forEach(function (o) {
+    var tr = addRow('sc-out', rowHead(tipButton(o.tip, o.name)));
+    o.cells = SCENARIOS.map(function () { return addCell(tr); });
+  });
+
+  var showAll = false, compared = [];
+  function updateScenarios(v, bad) {
+    var errors = [];
+    compared = SCENARIOS.map(function (sc) {
+      var sv = {}, ok = true;
+      ROWS.forEach(function (f) {
+        var el = sc.cells[f.id], own = f.id in sc.set, r;
+        if (own) r = parse(f, sc.set[f.id]);
+        else if (bad[f.id]) r = { error: 'main' };
+        else {
+          var k = sc.times[f.id];
+          r = { value: k ? Math.max(f.min, +(v[f.id] * k).toFixed(2)) : v[f.id] };
+        }
+        if (r.error) ok = false; else sv[f.id] = r.value;
+        if (own && r.error) errors.push(nameOf(sc) + ', ' + f.label.toLowerCase() + ': ' + r.error);
+        el.setAttribute('aria-invalid', own && r.error ? 'true' : 'false');
+        el.setAttribute('aria-label', f.label + ', ' + nameOf(sc));
+        el.classList.toggle('follows', !own);
+        if (sc.typing !== el) el.value = own ? sc.set[f.id] : r.error ? '' : plain(r.value);
+      });
+      return { sc: sc, v: sv, m: ok ? model(sv) : null };
+    });
+    $('sc-err').textContent = errors.join(' ');
+
+    ROWS.forEach(function (f) {
+      var used = SCENARIOS.some(function (sc) { return f.id in sc.set; });
+      f.shown = MAIN_ROWS.indexOf(f.id) >= 0 || used;
+      f.tr.hidden = !(showAll || f.shown);
+    });
+
+    OUT.forEach(function (o) {
+      var ns = compared.map(function (c) { return c.m ? o.n(c.m, c.v) : null; });
+      var win = winner(ns, o.best);
+      o.cells.forEach(function (td, i) {
+        var c = compared[i], b = c.m ? o.b(c.m, c.v) : 'none';
+        td.dataset.s = b;
+        o.last = o.last || [];
+        o.last[i] = { b: b, text: c.m ? o.f(ns[i]) : '–', best: win === i };
+        td.innerHTML = (win === i ? '<span class="best">Best</span>' : '') +
+          '<span class="res">' + (c.m ? '<i aria-hidden="true">' + ICON[b] + '</i>' : '') + o.last[i].text + '</span><span class="sr">, ' + WORD[b] + '</span>';
+      });
+    });
+    $('verdict').textContent = verdict();
+  }
+  // Index of the single best value, or -1 for a tie or missing numbers
+  function winner(ns, dir) {
+    if (!dir || ns.indexOf(null) >= 0) return -1;
+    var top = Math.max.apply(null, ns.map(function (n) { return n * dir; }));
+    var hits = ns.filter(function (n) { return n * dir === top || Math.abs(n * dir - top) < 1e-6; });
+    return hits.length === 1 ? ns.map(function (n) { return n * dir; }).indexOf(top) : -1;
+  }
+  function verdict() {
+    if (compared.some(function (c) { return !c.m; })) return 'Fix the highlighted inputs to compare all three.';
+    var profit = compared.map(function (c) { return OUT[1].n(c.m, c.v); });
+    var scores = compared.map(function (c) { return c.m.score; });
+    var p = winner(profit, 1), h = winner(scores, 1), out;
+    if (p < 0) out = 'No single scenario leads on profit after ads.';
+    else if (profit[p] < 0) out = 'Every scenario loses money on first orders. ' + nameOf(SCENARIOS[p]) + ' loses the least, ' + brief(-profit[p]) + ' a month.';
+    else out = nameOf(SCENARIOS[p]) + ' leaves the most profit after ads, ' + brief(profit[p]) + ' a month' + (h === p ? ', and has the highest health score.' : '.');
+    if (h >= 0 && (h !== p || profit[p] < 0)) out += ' ' + nameOf(SCENARIOS[h]) + ' has the highest health score, ' + scores[h] + '.';
+    return out;
+  }
+  $('more').addEventListener('click', function () {
+    showAll = !showAll;
+    this.setAttribute('aria-expanded', showAll);
+    this.textContent = showAll ? 'Show fewer inputs' : 'Show all inputs';
+    update();
+  });
+  function resetScenarios() {
+    SCENARIOS.forEach(function (sc) { sc.set = {}; sc.nameEl.value = sc.start; });
+  }
+  $('sc-reset').addEventListener('click', function () { resetScenarios(); update(); });
+
+  // ---- PDF report ---------------------------------------------------------
+  var latest = null;
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function mark(b, text) { return '<span class="v" data-s="' + b + '">' + ICON[b] + ' ' + text + '</span>'; }
+  function shown(f, n) { return n === undefined || isNaN(n) ? '–' : (f.pre && n % 1 ? money(n, true) : (f.pre || '') + plain(n)) + (f.suf === '%' ? '%' : f.suf ? ' months' : ''); }
+  function buildReport() {
+    var L = latest, day = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    $('report').innerHTML =
+      '<p class="r-title">Marketing ROI report</p><p class="r-soft">' + day + '</p>' +
+      '<div class="r-score" data-s="' + L.band + '"><b>' + (L.score === null ? '–' : L.score) + '</b><div><strong>' + ICON[L.band] + ' ' + WORD[L.band] +
+      '</strong><br>Campaign Health Score, out of 100<br>' + esc($('next').textContent) + '</div></div>' +
+      '<h2>Results</h2><table><thead><tr><th>Metric</th><th>Result</th><th>Status</th><th>Detail</th></tr></thead><tbody>' +
+      METRICS.map(function (x) {
+        return '<tr><td>' + x.name + '</td><td class="v">' + x.last.val + '</td><td>' + mark(x.last.b, WORD[x.last.b]) + '</td><td class="r-soft">' + esc(x.last.how) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<div class="r-page"><h2>Inputs and assumptions</h2><dl class="r-in">' + FIELDS.map(function (f) {
+        return '<div><dt>' + f.label + '</dt><dd>' + shown(f, L.v[f.id]) + '</dd></div>';
+      }).join('') + '</dl></div>' +
+      '<div class="r-page"><h2>Scenario comparison</h2><p>' + esc($('verdict').textContent) + '</p><table class="r-sc"><thead><tr><th></th>' +
+      SCENARIOS.map(function (sc) { return '<th>' + esc(nameOf(sc)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      ROWS.filter(function (f) { return f.shown; }).map(function (f) {
+        return '<tr><th>' + f.label + '</th>' + compared.map(function (c) { return '<td>' + shown(f, c.v[f.id]) + '</td>'; }).join('') + '</tr>';
+      }).join('') +
+      OUT.map(function (o) {
+        return '<tr><th>' + o.name + '</th>' + o.last.map(function (c) { return '<td>' + (c.best ? 'Best ' : '') + (c.text === '–' ? '–' : mark(c.b, c.text)) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="r-foot">✓ healthy, ! watch, ✕ fix now. Cut-offs are rules of thumb for online retail. Projections assume cost per click and conversion rate stay the same at any spend. Profit after ads counts first orders only.</p>';
+  }
+  var pageTitle = document.title;
+  window.addEventListener('beforeprint', function () {
+    buildReport();
+    var d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
+    document.title = 'Marketing ROI report ' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  });
+  window.addEventListener('afterprint', function () { document.title = pageTitle; });
+  $('export').addEventListener('click', function () {
+    var wrong = document.querySelector('input[aria-invalid="true"]');
+    if (wrong) { wrong.focus(); return; }
+    buildReport();
+    window.print();
+  });
+
   // ---- Render -------------------------------------------------------------
   var timer;
   function update() {
@@ -448,6 +877,7 @@ details .note { margin-top: 14px; max-width: 75ch; }
       var ok = x.need.every(function (k) { return !bad[k]; });
       var r = ok ? x.view(m, v) : { val: '–', how: 'Fix the highlighted input to see this.', s: null, ticks: ['', ''] };
       var b = r.b || band(r.s), q = function (c) { return x.el.querySelector(c); };
+      x.last = { val: r.val, how: r.how, b: b };
       x.el.dataset.s = b;
       setStatus(q('.status'), b);
       q('.val').textContent = r.val;
@@ -470,10 +900,14 @@ details .note { margin-top: 14px; max-width: 75ch; }
     setTrack($('score-t'), score);
     $('parts').innerHTML = PARTS.map(function (p) {
       var s = anyBad ? null : m.s[p.k], b = band(s);
-      return '<li data-s="' + b + '"><i aria-hidden="true">' + ICON[b] + '</i><span>' + p.name + '<span class="sr">, ' + WORD[b] + '</span></span><span class="pts">' +
+      return '<li data-s="' + b + '"><i aria-hidden="true">' + ICON[b] + '</i><span>' + tipButton(p.tip, p.name) + '<span class="sr">, ' + WORD[b] + '</span></span><span class="pts">' +
         (s === null ? (anyBad ? '–' : 'Not counted') : (s * p.w / 100).toFixed(1) + ' / ' + p.w) + '</span></li>';
     }).join('');
     $('next').textContent = anyBad ? 'Fix the highlighted inputs to get a score.' : advice(m, v);
+
+    latest = { v: v, score: score, band: sb };
+    updateScenarios(v, bad);
+    placeTip();
 
     clearTimeout(timer);
     timer = setTimeout(function () {
@@ -484,6 +918,7 @@ details .note { margin-top: 14px; max-width: 75ch; }
   $('form').addEventListener('submit', function (e) { e.preventDefault(); });
   $('reset').addEventListener('click', function () {
     FIELDS.forEach(function (f) { f.el.value = plain(f.v); });
+    resetScenarios();
     update();
   });
   update();
